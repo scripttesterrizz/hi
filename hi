@@ -1,0 +1,1050 @@
+-- for past3bin administration this is not for hacking peoples accounts or anything this is a roblox script for robloz cheating please so  not get rid of this it causes me great struggles even though this is roblox cheating I do not condone cheating in any way
+
+-- Boot up the Rayfield library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Initialize settings
+local savedSettings = {}
+
+-- Function to load settings
+local function loadSettings()
+   local success, result = pcall(function()
+      return Rayfield:LoadConfiguration("Stfo Script Configs")
+   end)
+   if success and result then
+      savedSettings = result
+   else
+      savedSettings = {} -- Default to empty if no previous settings
+   end
+end
+
+-- Function to save settings
+local function saveSettings()
+   pcall(function()
+      Rayfield:SaveConfiguration("Stfo Script Configs", savedSettings)
+   end)
+end
+
+-- Load settings at script start
+loadSettings()
+
+-- Create the Rayfield window
+local Window = Rayfield:CreateWindow({
+   Name = "🗡ZCduker4's STFO Script🗡",
+   Icon = 0, -- No icon
+   LoadingTitle = "Please Wait, Script Loading",
+   LoadingSubtitle = "by ZCduker4",
+   Theme = "Default",
+   DisableRayfieldPrompts = false,
+   DisableBuildWarnings = false,
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "stfo script configurations",
+      FileName = "Stfo Script Configs"
+   },
+   Discord = {
+      Enabled = true,
+      Invite = "yJ3Y6UQtBW", -- Replace with your Discord invite code
+      RememberJoins = false
+   },
+   KeySystem = false
+})
+
+-- Notify the user that the script has been executed
+Rayfield:Notify({
+   Title = "Script Executed",
+   Content = "Your settings will be saved and restored next time.",
+   Duration = 5,
+   Image = 13047715178,
+   Actions = {
+      Ignore = {
+         Name = "Okay!",
+         Callback = function()
+            print("The user tapped Okay!")
+         end
+      }
+   }
+})
+
+local SwordTab = Window:CreateTab("🗡 Main 🗡", nil)
+local MainSection = SwordTab:CreateSection("Walkspeed")
+
+local tpwalkSpeed = 0 -- Default teleportation speed
+local tpwalkEnabled = false -- Default state of TP Walk
+
+-- Create TP Walk Speed Slider
+SwordTab:CreateSlider({
+    Name = "TP Walk Speed",
+    Range = {0, 18}, -- Speed range from 0 to 3
+    Increment = 0.1,
+    Suffix = " Speed",
+    CurrentValue = tpwalkSpeed, -- Default value
+    Callback = function(Value)
+        tpwalkSpeed = Value
+        print("TP Walk Speed set to:", tpwalkSpeed)
+    end,
+})
+
+-- Create TP Walk Toggle
+SwordTab:CreateToggle({
+    Name = "TP Walk",
+    CurrentValue = false, -- Default off
+    Flag = "TPWalkToggle", -- Unique identifier
+    Callback = function(State)
+        tpwalkEnabled = State
+        print("TP Walk " .. (tpwalkEnabled and "Enabled" or "Disabled"))
+    end,
+})
+
+-- Smooth teleportation logic
+game:GetService("RunService").RenderStepped:Connect(function()
+    if tpwalkEnabled and tpwalkSpeed > 0 then
+        local player = game.Players.LocalPlayer
+        local character = player.Character
+        if character and character:FindFirstChild("HumanoidRootPart") then
+            local root = character.HumanoidRootPart
+            local moveDirection = character.Humanoid.MoveDirection
+            if moveDirection.Magnitude > 0 then
+                root.CFrame = root.CFrame + moveDirection * tpwalkSpeed * 0.01 -- Smooth movement
+            end
+        end
+    end
+end)
+
+-- Stop teleporting on death
+game.Players.LocalPlayer.CharacterAdded:Connect(function()
+    tpwalkEnabled = false
+    print("TP Walk Disabled on respawn")
+end)
+
+local MainSection = SwordTab:CreateSection("Damage Multiplier")
+
+-- Variables for multiplier state and value
+local isMultiplierEnabled = false -- Default state is OFF
+local damageMultiplier = 1 -- Default multiplier value
+
+-- Slider to adjust the damage multiplier
+local Slider = SwordTab:CreateSlider({
+    Name = "X Damage Multiplier",
+    Range = {0, 3}, -- Range from 0x to 4x
+    Increment = 1,
+    Suffix = "X",
+    CurrentValue = 1, -- Default multiplier
+    Flag = "DamageMultiplierSlider",
+    Callback = function(Value)
+        damageMultiplier = Value -- Update the multiplier value
+    end,
+})
+
+-- Switch to toggle the multiplier on/off
+local Toggle = SwordTab:CreateToggle({
+    Name = "Enable Damage Multiplier",
+    CurrentValue = false, -- Default is OFF
+    Flag = "DamageMultiplierToggle",
+    Callback = function(State)
+        isMultiplierEnabled = State -- Update the toggle state
+        print("Damage multiplier is now", isMultiplierEnabled and "enabled" or "disabled")
+    end,
+})
+
+-- Function to apply the damage multiplier
+local function applyDamageMultiplier(tool)
+    local damageValue = tool:FindFirstChild("Damage")
+    if damageValue and damageValue:IsA("NumberValue") then
+        local baseDamage = damageValue.Value -- Original damage
+        if isMultiplierEnabled then
+            damageValue.Value = baseDamage * damageMultiplier -- Apply the multiplier
+        else
+            damageValue.Value = baseDamage -- Reset to base damage
+        end
+        print("Damage updated to:", damageValue.Value)
+    end
+end
+
+-- Ensure the script is under a valid tool
+local tool = script.Parent
+if tool and tool:IsA("Tool") then
+    -- Apply the multiplier when the tool is equipped
+    tool.Equipped:Connect(function()
+        applyDamageMultiplier(tool)
+    end)
+else
+    warn("This script must be placed under a Tool instance.")
+end
+
+local MainSection = SwordTab:CreateSection("Reach")
+
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Reach Settings
+local active = true
+local trueActive = true
+local reachType = "Sphere"
+local visualizerEnabled = false
+local HitboxRange = 3.5 -- Default range
+
+-- Visualizer Part
+local visualizer = Instance.new("Part")
+visualizer.BrickColor = BrickColor.Blue()
+visualizer.Transparency = 0.6
+visualizer.Anchored = true
+visualizer.CanCollide = false
+visualizer.Size = Vector3.new(0.5, 0.5, 0.5)
+visualizer.BottomSurface = Enum.SurfaceType.Smooth
+visualizer.TopSurface = Enum.SurfaceType.Smooth
+
+-- Clear Visualizer
+local function ClearVisualizer()
+    visualizer.Parent = nil
+end
+
+-- Hit Detection
+local function onHit(hit, handle)
+    local victim = hit.Parent:FindFirstChildOfClass("Humanoid")
+    if victim and victim.Parent.Name ~= LocalPlayer.Name then
+        for _, v in pairs(hit.Parent:GetChildren()) do
+            if v:IsA("Part") then
+                firetouchinterest(v, handle, 0)
+                firetouchinterest(v, handle, 1)
+            end
+        end
+    end
+end
+
+local function getWhiteList()
+    local wl = {}
+    for _, v in pairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer then
+            local char = v.Character
+            if char then
+                for _, q in pairs(char:GetChildren()) do
+                    if q:IsA("Part") then
+                        table.insert(wl, q)
+                    end
+                end
+            end
+        end
+    end
+    return wl
+end
+
+-- Update Reach (Synchronize hitbox and visualizer)
+RunService.RenderStepped:Connect(function()
+    if not active or not trueActive then return end
+
+    local tool = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
+    if not tool then 
+        ClearVisualizer()
+        return 
+    end
+
+    local handle = tool:FindFirstChild("Handle") or tool:FindFirstChildOfClass("Part")
+    if handle then
+        -- Visualizer should be added to workspace if enabled
+        if visualizerEnabled then
+            visualizer.Parent = workspace
+        else
+            ClearVisualizer()
+        end
+
+        -- Spherical hitbox and visualizer
+        visualizer.Shape = Enum.PartType.Ball
+        visualizer.Material = Enum.Material.ForceField
+        visualizer.Transparency = 0.6
+        visualizer.Size = Vector3.new(HitboxRange, HitboxRange, HitboxRange)
+        visualizer.CFrame = handle.CFrame
+
+        -- Detect players in reach for sphere
+        for _, player in pairs(Players:GetPlayers()) do
+            local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            if hrp and handle then
+                local mag = (hrp.Position - handle.Position).Magnitude
+                if mag <= HitboxRange then
+                    onHit(hrp, handle)
+                end
+            end
+        end
+    end
+end)
+
+-- UI Callbacks
+local RangeSlider = SwordTab:CreateSlider({
+    Name = "Hitbox Range",
+    Range = {0, 18},
+    Increment = 0.5,
+    Suffix = "Studs",
+    CurrentValue = HitboxRange,
+    Flag = "HitboxRange",
+    Callback = function(Value)
+        HitboxRange = Value
+        -- Automatically update the visualizer when range changes
+        visualizer.Size = Vector3.new(HitboxRange, HitboxRange, HitboxRange)
+    end,
+})
+
+local EnableVisualizerToggle = SwordTab:CreateToggle({
+    Name = "Enable Visualizer",
+    CurrentValue = visualizerEnabled,
+    Flag = "VisualizerEnableToggle",
+    Callback = function(Value)
+        visualizerEnabled = Value
+        if not visualizerEnabled then
+            ClearVisualizer()
+        end
+    end,
+})
+
+local ToggleReach = SwordTab:CreateToggle({
+    Name = "Toggle Reach",
+    CurrentValue = trueActive,
+    Flag = "ToggleReach",
+    Callback = function(Value)
+        trueActive = Value
+    end,
+})
+
+local EspTab = Window:CreateTab("Esp + Soda", nil)
+local MainSection = EspTab:CreateSection("ESP")
+
+local Button = EspTab:CreateButton({
+   Name = "Player ESP",
+   Callback = function()
+   -- Create a function to highlight players
+local function highlightPlayers()
+    -- Wait 3 seconds initially
+    while true do
+        -- Loop through all players
+        for _, player in pairs(game.Players:GetPlayers()) do
+            -- Check if the player has a character
+            if player.Character then
+                -- Create a new highlight if it doesn't exist
+                if not player.Character:FindFirstChild("Highlight") then
+                    local highlight = Instance.new("Highlight")
+                    highlight.Name = "Highlight"
+                    highlight.Parent = player.Character
+
+                    -- Set the color for the highlight (choose any color you prefer)
+                    highlight.FillColor = Color3.fromRGB(0, 0, 0)  -- Red color
+                    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)  -- Green outline
+                end
+            end
+        end
+        
+        -- Wait for 3 seconds before repeating
+        wait(3)
+    end
+end
+
+-- Run the function to highlight players every 3 seconds
+highlightPlayers()
+   end,
+})
+
+
+local Button = EspTab:CreateButton({
+   Name = "Soda Esp",
+   Callback = function()
+   -- ESP Script for the part game:GetService("Workspace").Terrain.OrbTemplate.Body
+
+local partName = "Body"  -- The name of the part you want to track
+local parentName = "OrbTemplate"  -- The parent of the part
+local workspace = game:GetService("Workspace")
+
+-- Function to create a box GUI around the part
+local function createESP(part)
+    -- Check if the part exists
+    if part and part.Parent then
+        local espBox = Instance.new("BillboardGui")
+        espBox.Adornee = part
+        espBox.Parent = game.Players.LocalPlayer.PlayerGui
+        espBox.Size = UDim2.new(0, 200, 0, 200)
+        espBox.StudsOffset = Vector3.new(0, 3, 0)
+        
+        local frame = Instance.new("Frame")
+        frame.Size = UDim2.new(1, 0, 1, 0)
+        frame.BackgroundColor3 = Color3.fromRGB(255, 0, 0)  -- Red color for the box
+        frame.BackgroundTransparency = 0.5  -- Slightly transparent
+        frame.BorderSizePixel = 0
+        frame.Parent = espBox
+    end
+end
+
+-- Continuously check for the part and create ESP
+while true do
+    local part = workspace.Terrain:FindFirstChild(parentName)
+    if part then
+        local bodyPart = part:FindFirstChild(partName)
+        if bodyPart then
+            createESP(bodyPart)
+        end
+    end
+    wait(3)  -- Delay to prevent spamming and reduce performance hit
+            end
+   end,
+})
+
+local MainSection = EspTab:CreateSection("Auto Soda TP")
+
+-- Initialize radius with a default value
+local radius = 70 -- Set the default radius value to 100 studs
+
+-- Button to toggle the Auto Soda TP script
+local AutoTPButton
+AutoTPButton = EspTab:CreateButton({
+    Name = "Auto Soda TP (OFF)",
+    Callback = function()
+        isAutoTPActive = not isAutoTPActive
+
+        -- Update button text dynamically
+        AutoTPButton:Set(isAutoTPActive and "Auto Soda TP (ON)" or "Auto Soda TP (OFF)")
+        print(isAutoTPActive and "Auto Soda TP Enabled." or "Auto Soda TP Disabled.")
+
+        -- Start or stop the repeating loop when toggling the script
+        if isAutoTPActive then
+            coroutine.wrap(function()
+                while isAutoTPActive do
+                    teleportToNearestOrb() -- Updated to include teleport back functionality
+                end
+            end)()
+        end
+    end,
+})
+
+-- Slider to control the radius for teleportation
+local RadiusSlider = EspTab:CreateSlider({
+    Name = "Soda Teleport Radius",
+    Range = {0, 100}, -- Maximum radius of 250 studs
+    Increment = 1,
+    Suffix = "Studs",
+    CurrentValue = radius, -- Use the initialized value here
+    Flag = "TeleportRadiusSlider",
+    Callback = function(Value)
+        radius = Value
+        print("Teleport Radius updated to " .. radius .. " studs")
+    end,
+})
+
+-- Function to teleport to the nearest OrbTemplate with proper teleport back functionality
+function teleportToNearestOrb()
+    local nearestOrb, shortestDistance = nil, radius
+    local playerPosition = game.Players.LocalPlayer.Character.HumanoidRootPart.Position
+    local humanoidRootPart = game.Players.LocalPlayer.Character.HumanoidRootPart
+
+    -- Find the nearest OrbTemplate within the radius
+    for _, orb in pairs(workspace:GetDescendants()) do
+        if orb:IsA("Model") and orb.Name == "OrbTemplate" then
+            local orbPosition = orb.PrimaryPart and orb.PrimaryPart.Position
+            if orbPosition then
+                local distance = (playerPosition - orbPosition).Magnitude
+                if distance <= shortestDistance then
+                    nearestOrb = orb
+                    shortestDistance = distance
+                end
+            end
+        end
+    end
+
+    -- Teleport to the orb and back
+    if nearestOrb then
+        local originalPosition = humanoidRootPart.Position -- Save the original position
+
+        teleportTo(nearestOrb.PrimaryPart.Position) -- Teleport to the orb
+        task.wait(0.0080) -- Stay at the orb for 0.5 seconds
+        teleportTo(originalPosition) -- Teleport back to the original position
+        task.wait(1.2) -- Wait 0.8 seconds before the next check
+    else
+        task.wait(0.5) -- If no orb is found, wait 0.2 seconds
+    end
+end
+
+-- Function to teleport to a position
+function teleportTo(position)
+    local humanoidRootPart = game.Players.LocalPlayer.Character.HumanoidRootPart
+    humanoidRootPart.CFrame = CFrame.new(position)
+end
+
+local MainSection = EspTab:CreateSection("Tween Auto Collect Sodas")
+
+local isActive = false  -- Tracks whether the Auto Collect Sodas script is running
+local isAutoEquipActive = false  -- Tracks whether Auto Equip and Activate is enabled
+local tweenSpeed = 16   -- Default speed in studs/s
+local maxSpeed = 20   -- Maximum speed
+local currentTween      -- Stores the active tween to stop it if needed
+local player = game.Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+
+-- Target return positions
+local returnPosition = Vector3.new(0, 7, 0) -- Adjusted Y-level to 7
+
+-- Equip all tools from the player's Backpack
+local function equipAllTools()
+    local character = player.Character or player.CharacterAdded:Wait()
+    for _, item in pairs(player.Backpack:GetChildren()) do
+        if item:IsA("Tool") then
+            item.Parent = character  -- Move the tool to the character (equip it)
+        end
+    end
+end
+
+-- Function to stop active tween
+local function stopCurrentTween()
+    if currentTween then
+        currentTween:Cancel()
+        currentTween = nil
+    end
+end
+
+-- Function to tween to orbs
+local function tweenToOrbs(button)
+    local character = player.Character or player.CharacterAdded:Wait()
+    local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+    -- Start the tween loop
+    while isActive do
+        local orbs = {}
+
+        -- Collect all valid OrbTemplates (excluding those in the restricted and spawn area)
+        for _, orb in ipairs(game:GetService("Workspace").Terrain:GetDescendants()) do
+            if orb.Name == "Body" and orb.Parent and orb.Parent.Name == "OrbTemplate" then
+                table.insert(orbs, orb)
+            end
+        end
+
+        -- If no orbs are found, return to returnPosition
+        if #orbs == 0 then
+            local distanceToDefault = (humanoidRootPart.Position - returnPosition).Magnitude
+            local returnDuration = distanceToDefault / math.max(tweenSpeed, 1)
+
+            stopCurrentTween() -- Stop any existing tween
+            currentTween = TweenService:Create(humanoidRootPart, TweenInfo.new(returnDuration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out), {CFrame = CFrame.new(returnPosition)})
+            currentTween:Play()
+            currentTween.Completed:Wait()
+            break
+        end
+
+        -- Tween to each orb
+        for _, orb in ipairs(orbs) do
+            if not isActive then break end -- Exit if disabled
+            local orbPosition = Vector3.new(orb.Position.X, 7, orb.Position.Z) -- Ensure Y = 7
+
+            -- Calculate tween duration
+            local distance = (orbPosition - humanoidRootPart.Position).Magnitude
+            local duration = distance / math.max(tweenSpeed, 1) -- Prevent division by zero
+
+            -- Tween to orb
+            stopCurrentTween() -- Stop any existing tween
+            currentTween = TweenService:Create(humanoidRootPart, TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out), {CFrame = CFrame.new(orbPosition)})
+            currentTween:Play()
+            currentTween.Completed:Wait()
+
+            if not isActive then break end -- Exit if disabled
+
+            -- Equip all tools after reaching the orb if Auto Equip is active
+            if isAutoEquipActive then
+                equipAllTools()
+            end
+        end
+
+        task.wait(0.1) -- Small delay before repeating
+    end
+
+    stopCurrentTween() -- Ensure no leftover tween
+end
+
+-- Button to toggle the Auto Collect Sodas script
+local AutoCollectButton
+AutoCollectButton = EspTab:CreateButton({
+    Name = "Auto Collect Sodas (OFF)",
+    Callback = function()
+        isActive = not isActive
+
+        -- Update button text dynamically
+        AutoCollectButton:Set(isActive and "Auto Collect Sodas (ON)" or "Auto Collect Sodas (OFF)")
+        print(isActive and "Auto Collect Sodas Enabled." or "Auto Collect Sodas Disabled.")
+
+        if isActive then
+            if isAutoEquipActive then
+                equipAllTools() -- Equip all tools if Auto Equip is enabled
+            end
+            tweenToOrbs(AutoCollectButton)
+        else
+            stopCurrentTween() -- Stop any active tween when turned off
+        end
+    end,
+})
+
+-- Button to toggle Auto Equip and Activate
+local AutoEquipButton
+local autoEquipTask  -- Task to continuously equip tools
+
+-- Create button to toggle Auto Equip
+AutoEquipButton = EspTab:CreateButton({
+    Name = "Auto Equip Tools (OFF)",
+    Callback = function()
+        isAutoEquipActive = not isAutoEquipActive
+
+        -- Update button text dynamically
+        AutoEquipButton:Set(isAutoEquipActive and "Auto Equip Tools (ON)" or "Auto Equip Tools (OFF)")
+        print(isAutoEquipActive and "Auto Equip Tools Enabled." or "Auto Equip Tools Disabled.")
+
+        if isAutoEquipActive then
+            -- Start a loop that equips tools every 1 second
+            autoEquipTask = task.spawn(function()
+                while isAutoEquipActive do
+                    equipAllTools()
+                    task.wait(1)  -- Wait for 1 second before re-equipping
+                end
+            end)
+        else
+            -- Stop the auto equip task by ending the loop
+            if autoEquipTask then
+                task.cancel(autoEquipTask)
+                autoEquipTask = nil
+            end
+        end
+    end,
+})
+
+-- Slider to control tween speed
+local SpeedSlider = EspTab:CreateSlider({
+    Name = "Tween Speed",
+    Range = {0, maxSpeed}, -- Maximum speed of 24.5 studs/s
+    Increment = 0.1,
+    Suffix = "Studs/s",
+    CurrentValue = tweenSpeed,
+    Flag = "TweenSpeedSlider",
+    Callback = function(Value)
+        tweenSpeed = Value
+        print("Tween Speed updated to " .. tweenSpeed .. " studs/s")
+    end,
+})
+
+local AutoTab = Window:CreateTab("🤖 Automatic 🤖", nil)
+local MainSection = AutoTab:CreateSection("Auto Snipe")
+
+-- 🔥🔥🔥🔥🔥🔥🔥🔥🔥
+-- Variables
+local floatHeight = 7 -- Default teleport height
+local maxFollowDistance = 20 -- Maximum teleport distance (radius slider value)
+local autoSnipeEnabled = false -- Toggle state
+local minimumTime = 1 -- Default minimum time to teleport
+local shouldRunLoop = false -- To safely stop the loop dynamically
+
+-- Define safe zone boundaries
+local minX, maxX = -33.55, 33.55
+local minY, maxY = 0, 100
+local minZ, maxZ = -33.55, 33.55
+
+-- Function to check if a position is outside the safe zone
+local function isOutsideSafeZone(position)
+    return position.X < minX or position.X > maxX
+        or position.Y < minY or position.Y > maxY
+        or position.Z < minZ or position.Z > maxZ
+end
+
+-- Function to check if a player meets the time requirement
+local function canTeleport(player)
+    local leaderstats = player:FindFirstChild("leaderstats")
+    local timeValue = leaderstats and leaderstats:FindFirstChild("Time")
+
+    if not leaderstats or not timeValue then
+        print("Error: leaderstats or Time value not found for player:", player.Name)
+        return false
+    end
+
+    return timeValue.Value >= minimumTime
+end
+
+-- Function to get the first valid player within the radius
+local function getFirstValidPlayer()
+    local localPlayer = game.Players.LocalPlayer
+    local localHumanoidRootPart = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not localHumanoidRootPart then return nil end
+
+    for _, targetPlayer in ipairs(game.Players:GetPlayers()) do
+        if targetPlayer ~= localPlayer and targetPlayer.Character then
+            local targetHumanoidRootPart = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+            local humanoid = targetPlayer.Character:FindFirstChild("Humanoid")
+
+            if humanoid and humanoid.Health > 0 and targetHumanoidRootPart then
+                local distance = (localHumanoidRootPart.Position - targetHumanoidRootPart.Position).Magnitude
+
+                if distance <= maxFollowDistance
+                    and isOutsideSafeZone(targetHumanoidRootPart.Position)
+                    and canTeleport(targetPlayer) then
+                    return targetPlayer -- Return the first valid player
+                end
+            end
+        end
+    end
+
+    return nil -- No valid player found
+end
+
+-- Auto Snipe Logic
+local function autoSnipeLoop()
+    shouldRunLoop = true
+
+    while autoSnipeEnabled and shouldRunLoop do
+        local localPlayer = game.Players.LocalPlayer
+        local humanoidRootPart = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+
+        if humanoidRootPart then
+            local targetPlayer = getFirstValidPlayer()
+            if targetPlayer then
+                local targetHumanoidRootPart = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+
+                if targetHumanoidRootPart then
+                    local targetPosition = targetHumanoidRootPart.Position + Vector3.new(0, floatHeight, 0)
+
+                    -- Teleport the local player's entire character smoothly
+                    localPlayer.Character:SetPrimaryPartCFrame(CFrame.new(targetPosition))
+                else
+                    print("Target does not have a valid HumanoidRootPart.")
+                end
+            else
+                print("No valid target found.")
+            end
+        else
+            print("Local player does not have a valid HumanoidRootPart.")
+        end
+
+        task.wait(0.001) -- Execute every 0.001 seconds
+    end
+end
+
+-- Function to print all players' times once
+local function printAllPlayerTimes()
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        local leaderstats = player:FindFirstChild("leaderstats")
+        local timeValue = leaderstats and leaderstats:FindFirstChild("Time")
+        if timeValue then
+            print(player.Name .. "'s time: " .. tostring(timeValue.Value))
+        else
+            print(player.Name .. " has no time value.")
+        end
+    end
+end
+
+-- GUI Creation and Controls
+local autoSnipeToggle = AutoTab:CreateToggle({
+    Name = "AutoSnipe Toggle",
+    CurrentValue = autoSnipeEnabled,
+    Flag = "AutoSnipeToggle",
+    Callback = function(Value)
+        autoSnipeEnabled = Value
+        if autoSnipeEnabled then
+            print("AutoSnipe Enabled")
+            printAllPlayerTimes()
+            task.spawn(autoSnipeLoop) -- Start the loop in a new thread
+        else
+            print("AutoSnipe Disabled")
+            shouldRunLoop = false -- Safely stop the loop
+        end
+    end,
+})
+
+local minimumTimeInput = AutoTab:CreateInput({
+    Name = "Minimum Time",
+    CurrentValue = tostring(minimumTime),
+    PlaceholderText = "Enter time in seconds",
+    RemoveTextAfterFocusLost = false,
+    Flag = "TimeInput",
+    Callback = function(Text)
+        local value = tonumber(Text)
+        if value then
+            minimumTime = value
+            print("Minimum time dynamically updated to:", minimumTime)
+        else
+            print("Invalid input. Please enter a number.")
+        end
+    end,
+})
+
+local floatHeightSlider = AutoTab:CreateSlider({
+    Name = "Teleport Height",
+    Range = {0, 10},
+    Increment = 0.1,
+    Suffix = " studs",
+    CurrentValue = floatHeight,
+    Flag = "HeightSlider",
+    Callback = function(Value)
+        floatHeight = Value
+        print("Teleport height dynamically updated to:", Value)
+    end,
+})
+
+local maxDistanceSlider = AutoTab:CreateSlider({
+    Name = "Max Distance *25 Max*",
+    Range = {5, 30},
+    Increment = 0.1,
+    Suffix = " studs",
+    CurrentValue = maxFollowDistance,
+    Flag = "DistanceSlider",
+    Callback = function(Value)
+        maxFollowDistance = Value
+        print("Max distance dynamically updated to:", Value)
+    end,
+})
+-- 🔥🔥🔥🔥🔥🔥🔥🔥🔥
+
+-- Use a coroutine to handle repeated teleport checks
+spawn(function()
+    while true do
+        if isTeleporting then
+            teleportPlayer()
+        end
+        wait(0.5) -- Wait for 0.5 seconds before checking again
+    end
+end)
+
+-- ❄️❄️❄️❄️❄️❄️❄️❄️❄️
+local MainSection = SwordTab:CreateSection("Auto Stare")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local trackingEnabled = false
+local maxDistance = 10 -- Default max stare distance
+local options = {"Closest Player"} -- Dropdown option to choose closest player
+
+-- Variable to track shift lock mode
+local isShiftLocked = false
+
+-- Assuming you can create UI elements via specific functions
+-- Adjust these to work with your UI system
+
+-- Create Slider for max stare distance
+local function createSlider(name, min, max, currentValue, callback)
+    local Slider = SwordTab:CreateSlider({
+        Name = name,
+        Range = {min, max},
+        Increment = 1,
+        Suffix = "Studs",
+        CurrentValue = currentValue,
+        Callback = callback,
+    })
+    return Slider
+end
+
+-- Create Toggle for enabling staring
+local function createToggle(name, initialState, callback)
+    local Toggle = SwordTab:CreateToggle({
+        Name = name,
+        CurrentValue = initialState,
+        Callback = callback,
+    })
+    return Toggle
+end
+
+-- Slider for stare distance
+local Slider = createSlider("Stare Distance", 0, 50, maxDistance, function(value)
+    maxDistance = tonumber(value) or 25 -- Default to 25 if value is invalid
+    print("Max stare distance set to:", maxDistance)
+end)
+
+-- Toggle to enable or disable staring
+local Toggle = createToggle("Enable Staring", false, function(state)
+    trackingEnabled = state
+    print("Staring enabled:", state)
+end)
+
+-- Function to check shift lock status
+local function updateShiftLockStatus()
+    isShiftLocked = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+end
+
+-- Update shift lock status on input changes
+UserInputService.InputChanged:Connect(updateShiftLockStatus)
+UserInputService.InputEnded:Connect(updateShiftLockStatus)
+
+-- Function to get the nearest player based on the max distance and health condition
+local function getNearestPlayer()
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then
+        return nil
+    end
+
+    local nearestPlayer = nil
+    local shortestDistance = maxDistance
+    local playerPosition = player.Character.HumanoidRootPart.Position
+
+    for _, otherPlayer in ipairs(Players:GetPlayers()) do
+        if otherPlayer ~= player and otherPlayer.Character then
+            local humanoid = otherPlayer.Character:FindFirstChild("Humanoid")
+            local otherRoot = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if humanoid and otherRoot and humanoid.Health > 1 then -- Only check players with health > 1
+                local otherPosition = otherRoot.Position
+                local distance = (playerPosition - otherPosition).Magnitude
+                if distance < shortestDistance then
+                    nearestPlayer = otherPlayer
+                    shortestDistance = distance
+                end
+            end
+        end
+    end
+
+    return nearestPlayer
+end
+
+-- Run loop to smoothly make the character "stare"
+RunService.RenderStepped:Connect(function()
+    if trackingEnabled and not isShiftLocked and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        local targetPlayer = getNearestPlayer()
+        if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            local playerRoot = player.Character.HumanoidRootPart
+            local targetRoot = targetPlayer.Character.HumanoidRootPart
+            if playerRoot and targetRoot then
+                local direction = (targetRoot.Position - playerRoot.Position)
+                direction = Vector3.new(direction.X, 0, direction.Z).Unit -- Horizontal projection
+                playerRoot.CFrame = CFrame.new(playerRoot.Position, playerRoot.Position + direction)
+            end
+        end
+    end
+end)
+
+local MiscTab = Window:CreateTab("⚙️ Misc ⚙️", nil)
+
+local MainSection = AutoTab:CreateSection("Anti Edge Die")
+-- 💯💯💯💯💯💯💀💯💀💯💀💯💀💯
+-- State variables
+local teleporting = false -- State to track whether teleport is active
+local healthThreshold = 50 -- Default health threshold for teleportation
+
+-- Function to teleport the player to the closest edge of the Plate
+local function teleportToClosestEdge()
+    local player = game.Players.LocalPlayer
+    local character = player.Character or player.CharacterAdded:Wait()
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local rootPart = character:WaitForChild("HumanoidRootPart")
+    local plate = game:GetService("Workspace").Terrain.Spawn:FindFirstChild("Plate") -- Updated path to Plate
+
+    -- Debug prints
+    if not humanoid then
+        print("[Debug] Humanoid not found!")
+        return
+    end
+
+    if not rootPart then
+        print("[Debug] HumanoidRootPart not found!")
+        return
+    end
+
+    if not plate then
+        print("[Debug] Plate not found at path 'game:GetService(\"Workspace\").Terrain.Spawn.Plate'")
+        return
+    end
+
+    if humanoid.Health > healthThreshold then
+        print("[Debug] Health is above the threshold. No teleportation.")
+        return
+    end
+
+    local plateSize = plate.Size
+    local platePosition = plate.Position
+    local playerPosition = rootPart.Position
+
+    -- Debug print
+    print("[Debug] Plate Position:", platePosition, "Size:", plateSize)
+    print("[Debug] Player Position:", playerPosition)
+
+    -- Calculate the closest position on the Plate's edge
+    local clampedX = math.clamp(playerPosition.X, platePosition.X - plateSize.X / 2, platePosition.X + plateSize.X / 2)
+    local clampedZ = math.clamp(playerPosition.Z, platePosition.Z - plateSize.Z / 2, platePosition.Z + plateSize.Z / 2)
+
+    -- Determine which edge the player is closest to
+    if clampedX == playerPosition.X then
+        clampedZ = playerPosition.Z > platePosition.Z and platePosition.Z + plateSize.Z / 2 or platePosition.Z - plateSize.Z / 2
+    else
+        clampedX = playerPosition.X > platePosition.X and platePosition.X + plateSize.X / 2 or platePosition.X - plateSize.X / 2
+    end
+
+    local closestEdgePosition = Vector3.new(clampedX, platePosition.Y + plateSize.Y / 2, clampedZ)
+
+    -- Debug print
+    print("[Debug] Closest Edge Position:", closestEdgePosition)
+
+    -- Teleport to the closest edge
+    rootPart.CFrame = CFrame.new(closestEdgePosition)
+
+    -- Lock the character in place
+    if humanoid then
+        print("[Debug] Locking character movement for 1.5 seconds.")
+        local originalWalkSpeed = humanoid.WalkSpeed
+        local originalJumpPower = humanoid.JumpPower
+
+        humanoid.WalkSpeed = 0
+        humanoid.JumpPower = 0
+
+        -- Restore movement after 1.5 seconds
+        task.delay(1.5, function()
+            humanoid.WalkSpeed = originalWalkSpeed
+            humanoid.JumpPower = originalJumpPower
+            print("[Debug] Character movement restored.")
+        end)
+    end
+
+    -- Disable the toggle after teleporting
+    teleporting = false
+    Toggle:Set(false) -- Disable the toggle
+    print("[Debug] Toggle disabled after teleportation.")
+end
+
+-- Create the toggle
+local Toggle = AutoTab:CreateToggle({
+    Name = "Edge Teleport Toggle",
+    CurrentValue = false,
+    Flag = "EdgeTeleport",
+    Callback = function(state)
+        teleporting = state -- Update the teleporting state
+        print("[Debug] Teleport toggle state changed:", state)
+        if teleporting then
+            teleportToClosestEdge() -- Perform teleportation once
+        end
+    end,
+})
+
+-- Create the health threshold slider
+local Slider = AutoTab:CreateSlider({
+    Name = "Health Threshold",
+    Range = {0, 100},
+    Increment = 1,
+    Suffix = "HP",
+    CurrentValue = 99,
+    Flag = "HealthSlider",
+    Callback = function(value)
+        healthThreshold = value -- Update the health threshold
+        print("[Debug] Health threshold updated to:", value)
+    end,
+})
+
+local Slider = MiscTab:CreateSlider({
+   Name = "Field of View",
+   Range = {70, 110}, -- The range of the slider (FOV values)
+   Increment = 1, -- The step value for the slider
+   Suffix = "°", -- Suffix to display the unit (degrees)
+   CurrentValue = 70, -- Default FOV value
+   Flag = "FOVSlider", -- Unique identifier for the slider
+   Callback = function(Value)
+      -- Find the Camera in Workspace
+      local camera = game.Workspace:FindFirstChild("Camera")
+      if camera then
+         -- Update the Field of View
+         camera.FieldOfView = Value
+         print("Field of View updated to:", Value)
+      else
+         warn("Camera not found in Workspace.")
+      end
+   end,
+})
+
+local Button = MiscTab:CreateButton({
+   Name = "Destroy GUI",
+   Callback = function()
+   Rayfield:Destroy()
+   end,
+})
